@@ -1,0 +1,1147 @@
+<!DOCTYPE html>
+<html lang="sq">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Mujor - Ankesat dhe Servisimet 2026</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+        
+        .upload-section {
+            background: #f8f9fa;
+            padding: 30px;
+            text-align: center;
+            border-bottom: 3px solid #667eea;
+        }
+        
+        .file-input-wrapper {
+            position: relative;
+            display: inline-block;
+            margin: 20px 0;
+        }
+        
+        .file-input-wrapper input[type=file] {
+            position: absolute;
+            left: -9999px;
+        }
+        
+        .file-input-label {
+            display: inline-block;
+            padding: 15px 40px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 50px;
+            cursor: pointer;
+            font-size: 1.1em;
+            font-weight: bold;
+            transition: transform 0.3s, box-shadow 0.3s;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .file-input-label:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+        }
+        
+        .file-name {
+            margin-top: 15px;
+            font-size: 0.9em;
+            color: #666;
+            font-style: italic;
+        }
+        
+        .month-selector {
+            background: white;
+            padding: 20px 30px;
+            border-bottom: 2px solid #e0e0e0;
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        
+        .month-btn {
+            padding: 12px 25px;
+            border: 2px solid #667eea;
+            background: white;
+            color: #667eea;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+        
+        .month-btn:hover {
+            background: #f0f0f0;
+        }
+        
+        .month-btn.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            padding: 30px;
+        }
+        
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            transition: transform 0.3s;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .stat-card h3 {
+            font-size: 0.85em;
+            opacity: 0.9;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .stat-card .value {
+            font-size: 2.2em;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .stat-card .label {
+            font-size: 0.85em;
+            opacity: 0.8;
+        }
+        
+        .section-title {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px 30px;
+            font-size: 1.8em;
+            font-weight: bold;
+            margin-top: 0;
+        }
+        
+        .charts-section {
+            padding: 30px;
+        }
+        
+        .chart-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+        
+        .chart-container {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            border: 2px solid #f0f0f0;
+        }
+        
+        .chart-container.full-width {
+            grid-column: 1 / -1;
+        }
+        
+        .chart-container h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.3em;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 10px;
+        }
+        
+        canvas {
+            max-height: 400px;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 50px;
+            font-size: 1.2em;
+            color: #667eea;
+        }
+        
+        .loading::after {
+            content: '...';
+            animation: dots 1.5s steps(4, end) infinite;
+        }
+        
+        @keyframes dots {
+            0%, 20% { content: '.'; }
+            40% { content: '..'; }
+            60%, 100% { content: '...'; }
+        }
+        
+        .error {
+            background: #ff4757;
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 20px;
+            text-align: center;
+        }
+        
+        .stat-green { background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); }
+        .stat-blue { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .stat-orange { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); }
+        .stat-purple { background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); }
+        .stat-red { background: linear-gradient(135deg, #fa709a 0%, #fee140 100%); }
+        .stat-teal { background: linear-gradient(135deg, #30cfd0 0%, #330867 100%); }
+        .stat-pink { background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%); }
+        .stat-yellow { background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%); }
+        
+        .details-modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.7);
+            animation: fadeIn 0.3s;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        .details-content {
+            background: white;
+            margin: 2% auto;
+            padding: 0;
+            width: 95%;
+            max-width: 1600px;
+            max-height: 90vh;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+            overflow: hidden;
+            animation: slideIn 0.3s;
+        }
+        
+        @keyframes slideIn {
+            from { transform: translateY(-50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        
+        .details-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .details-header h2 {
+            margin: 0;
+            font-size: 1.8em;
+        }
+        
+        .close-btn {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            font-size: 2em;
+            cursor: pointer;
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+        }
+        
+        .close-btn:hover {
+            background: rgba(255,255,255,0.3);
+            transform: rotate(90deg);
+        }
+        
+        .details-body {
+            padding: 30px;
+            max-height: calc(90vh - 100px);
+            overflow-y: auto;
+        }
+        
+        .details-summary {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+        
+        .summary-item {
+            text-align: center;
+        }
+        
+        .summary-item .label {
+            font-size: 0.9em;
+            color: #666;
+            margin-bottom: 5px;
+        }
+        
+        .summary-item .value {
+            font-size: 1.8em;
+            font-weight: bold;
+            color: #667eea;
+        }
+        
+        .filter-section {
+            margin-bottom: 20px;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        
+        .filter-section input {
+            padding: 10px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            flex: 1;
+            min-width: 250px;
+        }
+        
+        .filter-section input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .details-table-wrapper {
+            overflow-x: auto;
+            border-radius: 10px;
+            border: 2px solid #e0e0e0;
+        }
+        
+        .details-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85em;
+        }
+        
+        .details-table th {
+            background: #667eea;
+            color: white;
+            padding: 12px;
+            text-align: left;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            white-space: nowrap;
+        }
+        
+        .details-table td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        
+        .details-table tr:hover {
+            background: #f8f9fa;
+        }
+        
+        .details-table tr:nth-child(even) {
+            background: #fafafa;
+        }
+        
+        .status-badge {
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: bold;
+            display: inline-block;
+        }
+        
+        .status-perfunduar {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .status-paperfunduar {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        
+        .clickable-chart {
+            cursor: pointer;
+            transition: opacity 0.3s;
+        }
+        
+        .clickable-chart:hover {
+            opacity: 0.8;
+        }
+        
+        .chart-hint {
+            text-align: center;
+            color: #999;
+            font-size: 0.85em;
+            margin-top: 10px;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📊 Dashboard Mujor - Ankesat dhe Servisimet 2026</h1>
+            <p>Statistika të detajuara për çdo muaj</p>
+        </div>
+        
+        <div class="upload-section">
+            <h2>Ngarko Excel File-in</h2>
+            <p style="color: #666; margin: 10px 0;">Zgjidh file-in "Ankesat_dhe_Servisimet.xlsx"</p>
+            <div class="file-input-wrapper">
+                <input type="file" id="fileInput" accept=".xlsx,.xls" />
+                <label for="fileInput" class="file-input-label">
+                    📁 Zgjidh File-in Excel
+                </label>
+            </div>
+            <div class="file-name" id="fileName">Asnjë file i zgjedhur</div>
+        </div>
+        
+        <div id="content"></div>
+        
+        <!-- Details Modal -->
+        <div id="detailsModal" class="details-modal">
+            <div class="details-content">
+                <div class="details-header">
+                    <h2 id="modalTitle">Detajet e Ankesave</h2>
+                    <button class="close-btn" onclick="closeDetails()">&times;</button>
+                </div>
+                <div class="details-body">
+                    <div class="details-summary" id="detailsSummary"></div>
+                    <div class="filter-section">
+                        <input type="text" id="searchInput" placeholder="🔍 Kërko sipas emrit, produktit, qytetit, brendit..." onkeyup="filterTable()">
+                    </div>
+                    <div class="details-table-wrapper">
+                        <table class="details-table" id="detailsTable">
+                            <thead id="tableHead"></thead>
+                            <tbody id="tableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let workbook = null;
+        let ankesaData = null;
+        let currentMonth = 'TE_GJITHA';
+        let availableMonths = [];
+        let currentFilteredData = [];
+        
+        function closeDetails() {
+            document.getElementById('detailsModal').style.display = 'none';
+        }
+        
+        function showDetails(title) {
+            const filteredData = getFilteredData();
+            currentFilteredData = filteredData;
+            document.getElementById('modalTitle').textContent = title;
+            
+            // Calculate summary
+            const total = filteredData.length;
+            const perfunduara = filteredData.filter(r => r.STATUSI === 'I PERFUNDUAR').length;
+            const paPerfunduara = filteredData.filter(r => r.STATUSI === 'I PA PERFUNDUAR').length;
+            const meGaranci = filteredData.filter(r => r.GARANCION === 'PO').length;
+            
+            document.getElementById('detailsSummary').innerHTML = `
+                <div class="summary-item">
+                    <div class="label">Total</div>
+                    <div class="value">${total}</div>
+                </div>
+                <div class="summary-item">
+                    <div class="label">I Perfunduar</div>
+                    <div class="value" style="color: #38ef7d">${perfunduara}</div>
+                </div>
+                <div class="summary-item">
+                    <div class="label">I Pa Perfunduar</div>
+                    <div class="value" style="color: #f5576c">${paPerfunduara}</div>
+                </div>
+                <div class="summary-item">
+                    <div class="label">Me Garancion</div>
+                    <div class="value" style="color: #4facfe">${meGaranci}</div>
+                </div>
+            `;
+            
+            buildDetailsTable(filteredData);
+            document.getElementById('detailsModal').style.display = 'block';
+            document.getElementById('searchInput').value = '';
+        }
+        
+        function buildDetailsTable(data) {
+            const columns = [
+                'ID', 'EMRI DHE MBIEMRI', 'PRODUKTI', 'BRENDI', 'QYTETI', 
+                'DYQANI', 'DATA E ANKESES', 'MUAJI', 'STATUSI', 'GARANCION',
+                'MENYRA E ZGJIDHJES SE ANKESES', 'Arsye specifike', 
+                'EMRI I AGJENTIT', 'CCD REPRESENTATION'
+            ];
+            
+            let headerHTML = '<tr>';
+            columns.forEach(col => {
+                headerHTML += `<th>${col}</th>`;
+            });
+            headerHTML += '</tr>';
+            document.getElementById('tableHead').innerHTML = headerHTML;
+            
+            let bodyHTML = '';
+            data.forEach(row => {
+                bodyHTML += '<tr>';
+                columns.forEach(col => {
+                    let value = row[col] || '-';
+                    
+                    if (col === 'STATUSI' && value !== '-') {
+                        const className = value === 'I PERFUNDUAR' ? 'status-perfunduar' : 'status-paperfunduar';
+                        value = `<span class="status-badge ${className}">${value}</span>`;
+                    }
+                    
+                    if (col === 'DATA E ANKESES' && value !== '-') {
+                        value = excelDateToJSDate(value);
+                    }
+                    
+                    bodyHTML += `<td>${value}</td>`;
+                });
+                bodyHTML += '</tr>';
+            });
+            
+            document.getElementById('tableBody').innerHTML = bodyHTML;
+        }
+        
+        function filterTable() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            
+            if (!searchTerm) {
+                buildDetailsTable(currentFilteredData);
+                return;
+            }
+            
+            const filtered = currentFilteredData.filter(row => {
+                return (
+                    (row['EMRI DHE MBIEMRI'] && row['EMRI DHE MBIEMRI'].toLowerCase().includes(searchTerm)) ||
+                    (row.PRODUKTI && row.PRODUKTI.toLowerCase().includes(searchTerm)) ||
+                    (row.QYTETI && row.QYTETI.toLowerCase().includes(searchTerm)) ||
+                    (row.BRENDI && row.BRENDI.toLowerCase().includes(searchTerm)) ||
+                    (row.DYQANI && row.DYQANI.toLowerCase().includes(searchTerm)) ||
+                    (row['EMRI I AGJENTIT'] && row['EMRI I AGJENTIT'].toLowerCase().includes(searchTerm)) ||
+                    (row['CCD REPRESENTATION'] && row['CCD REPRESENTATION'].toLowerCase().includes(searchTerm)) ||
+                    (row.ID && row.ID.toString().includes(searchTerm))
+                );
+            });
+            
+            buildDetailsTable(filtered);
+        }
+        
+        window.onclick = function(event) {
+            const modal = document.getElementById('detailsModal');
+            if (event.target == modal) {
+                closeDetails();
+            }
+        }
+        
+        // Convert Excel date serial number to JavaScript Date
+        function excelDateToJSDate(excelDate) {
+            // If undefined or null
+            if (!excelDate) return '-';
+            
+            // If it's already a formatted string
+            if (typeof excelDate === 'string' && excelDate.includes('/')) {
+                return excelDate;
+            }
+            
+            // If it's a Date object
+            if (excelDate instanceof Date && !isNaN(excelDate)) {
+                const day = String(excelDate.getDate()).padStart(2, '0');
+                const month = String(excelDate.getMonth() + 1).padStart(2, '0');
+                const year = excelDate.getFullYear();
+                return `${day}/${month}/${year}`;
+            }
+            
+            // If it's an Excel serial number
+            if (typeof excelDate === 'number') {
+                const epoch = new Date(1899, 11, 30);
+                const jsDate = new Date(epoch.getTime() + excelDate * 86400000);
+                const day = String(jsDate.getDate()).padStart(2, '0');
+                const month = String(jsDate.getMonth() + 1).padStart(2, '0');
+                const year = jsDate.getFullYear();
+                return `${day}/${month}/${year}`;
+            }
+            
+            // Fallback - try to convert to string
+            return String(excelDate);
+        }
+
+        document.getElementById('fileInput').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            document.getElementById('fileName').textContent = `✓ ${file.name}`;
+            document.getElementById('content').innerHTML = '<div class="loading">Duke ngarkuar të dhënat</div>';
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    workbook = XLSX.read(data, {type: 'array'});
+                    processData();
+                } catch (error) {
+                    document.getElementById('content').innerHTML = 
+                        `<div class="error">Gabim në leximin e file-it: ${error.message}</div>`;
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        });
+
+        function processData() {
+            const sheetName = 'ANKESAT DHE SERVISIMET 2026';
+            const sheet = workbook.Sheets[sheetName];
+            
+            if (!sheet) {
+                document.getElementById('content').innerHTML = 
+                    '<div class="error">Sheet "ANKESAT DHE SERVISIMET 2026" nuk u gjet!</div>';
+                return;
+            }
+            
+            ankesaData = XLSX.utils.sheet_to_json(sheet);
+            
+            // Get available months
+            const muajOrder = ['JANAR', 'SHKURT', 'MARS', 'PRILL', 'MAJ', 'QERSHOR', 
+                              'KORRIK', 'GUSHT', 'SHTATOR', 'TETOR', 'NENTOR', 'DHJETOR'];
+            availableMonths = muajOrder.filter(m => ankesaData.some(row => row.MUAJI === m));
+            
+            currentMonth = 'TE_GJITHA';
+            displayDashboard();
+        }
+
+        function filterByMonth(month) {
+            currentMonth = month;
+            displayDashboard();
+        }
+
+        function getFilteredData() {
+            if (currentMonth === 'TE_GJITHA') {
+                return ankesaData;
+            }
+            return ankesaData.filter(row => row.MUAJI === currentMonth);
+        }
+
+        function displayDashboard() {
+            const filteredData = getFilteredData();
+            
+            if (filteredData.length === 0) {
+                document.getElementById('content').innerHTML = 
+                    '<div class="error">Nuk ka të dhëna për këtë muaj</div>';
+                return;
+            }
+
+            // Calculate statistics
+            const totalAnkesa = filteredData.length;
+            const perfunduara = filteredData.filter(row => row.STATUSI === 'I PERFUNDUAR').length;
+            const paPerfunduara = filteredData.filter(row => row.STATUSI === 'I PA PERFUNDUAR').length;
+            const percentPerfunduara = ((perfunduara / totalAnkesa) * 100).toFixed(1);
+            
+            const meGaranci = filteredData.filter(row => row.GARANCION === 'PO').length;
+            const paGaranci = filteredData.filter(row => row.GARANCION === 'JO').length;
+            
+            // Count by CCD
+            const ccdCounts = {};
+            filteredData.forEach(row => {
+                const ccd = row['CCD REPRESENTATION'];
+                if (ccd) ccdCounts[ccd] = (ccdCounts[ccd] || 0) + 1;
+            });
+            
+            // Count by Agent
+            const agentCounts = {};
+            filteredData.forEach(row => {
+                const agent = row['EMRI I AGJENTIT'];
+                if (agent) agentCounts[agent] = (agentCounts[agent] || 0) + 1;
+            });
+            
+            // Count by Product
+            const produktCounts = {};
+            filteredData.forEach(row => {
+                const produkt = row.PRODUKTI;
+                if (produkt) produktCounts[produkt] = (produktCounts[produkt] || 0) + 1;
+            });
+            
+            // Count by Brand
+            const brendCounts = {};
+            filteredData.forEach(row => {
+                const brend = row.BRENDI;
+                if (brend) brendCounts[brend] = (brendCounts[brend] || 0) + 1;
+            });
+            
+            // Count by City
+            const qytetCounts = {};
+            filteredData.forEach(row => {
+                const qytet = row.QYTETI;
+                if (qytet) qytetCounts[qytet] = (qytetCounts[qytet] || 0) + 1;
+            });
+            
+            // Count by Shop
+            const dyqanCounts = {};
+            filteredData.forEach(row => {
+                const dyqan = row.DYQANI;
+                if (dyqan) dyqanCounts[dyqan] = (dyqanCounts[dyqan] || 0) + 1;
+            });
+            
+            // Count by Menyra
+            const menyraCounts = {};
+            filteredData.forEach(row => {
+                const menyra = row['MENYRA E ZGJIDHJES SE ANKESES'];
+                if (menyra) menyraCounts[menyra] = (menyraCounts[menyra] || 0) + 1;
+            });
+
+            // Build month selector
+            let monthSelector = '<div class="month-selector">';
+            monthSelector += `<button class="month-btn ${currentMonth === 'TE_GJITHA' ? 'active' : ''}" onclick="filterByMonth('TE_GJITHA')">📊 TË GJITHA</button>`;
+            availableMonths.forEach(muaj => {
+                monthSelector += `<button class="month-btn ${currentMonth === muaj ? 'active' : ''}" onclick="filterByMonth('${muaj}')">${muaj}</button>`;
+            });
+            monthSelector += '</div>';
+
+            // Build HTML
+            const monthTitle = currentMonth === 'TE_GJITHA' ? 'Të Gjitha Muajt' : currentMonth;
+            let html = monthSelector + `
+                <div class="section-title">📊 STATISTIKA - ${monthTitle.toUpperCase()}</div>
+                <div class="stats-grid">
+                    <div class="stat-card stat-blue">
+                        <h3>Total Ankesa</h3>
+                        <div class="value">${totalAnkesa}</div>
+                        <div class="label">${monthTitle}</div>
+                    </div>
+                    
+                    <div class="stat-card stat-green">
+                        <h3>Të Perfunduara</h3>
+                        <div class="value">${perfunduara}</div>
+                        <div class="label">${percentPerfunduara}% e totalit</div>
+                    </div>
+                    
+                    <div class="stat-card stat-orange">
+                        <h3>Të Pa Perfunduara</h3>
+                        <div class="value">${paPerfunduara}</div>
+                        <div class="label">${(100 - percentPerfunduara).toFixed(1)}% e totalit</div>
+                    </div>
+                    
+                    <div class="stat-card stat-purple">
+                        <h3>Me Garancion</h3>
+                        <div class="value">${meGaranci}</div>
+                        <div class="label">${((meGaranci/totalAnkesa)*100).toFixed(1)}% e totalit</div>
+                    </div>
+                    
+                    <div class="stat-card stat-red">
+                        <h3>Pa Garancion</h3>
+                        <div class="value">${paGaranci}</div>
+                        <div class="label">${((paGaranci/totalAnkesa)*100).toFixed(1)}% e totalit</div>
+                    </div>
+                </div>
+                
+                <div class="section-title">📈 GRAFIKË - ${monthTitle.toUpperCase()}</div>
+                <div class="charts-section">
+                    <div class="chart-row">
+                        <div class="chart-container clickable-chart" onclick="showDetails('📊 Statusi i Ankesave - ${monthTitle}')">
+                            <h2>📊 Statusi i Ankesave</h2>
+                            <canvas id="statusiChart"></canvas>
+                            <div class="chart-hint">👆 Kliko për detaje</div>
+                        </div>
+                        
+                        <div class="chart-container clickable-chart" onclick="showDetails('✅ Garancion - ${monthTitle}')">
+                            <h2>✅ Garancion vs Jo Garancion</h2>
+                            <canvas id="garancioChart"></canvas>
+                            <div class="chart-hint">👆 Kliko për detaje</div>
+                        </div>
+                    </div>
+                    
+                    <div class="chart-row">
+                        <div class="chart-container clickable-chart" onclick="showDetails('👤 CCD Representative - ${monthTitle}')">
+                            <h2>👤 CCD Representative</h2>
+                            <canvas id="ccdChart"></canvas>
+                            <div class="chart-hint">👆 Kliko për detaje</div>
+                        </div>
+                        
+                        <div class="chart-container clickable-chart" onclick="showDetails('🧑‍💼 Agjenti i Shitjes - ${monthTitle}')">
+                            <h2>🧑‍💼 Agjenti i Shitjes (Top 10)</h2>
+                            <canvas id="agentChart"></canvas>
+                            <div class="chart-hint">👆 Kliko për detaje</div>
+                        </div>
+                    </div>
+                    
+                    <div class="chart-row">
+                        <div class="chart-container full-width clickable-chart" onclick="showDetails('🔧 Mënyra e Zgjidhjes - ${monthTitle}')">
+                            <h2>🔧 Mënyra e Zgjidhjes së Ankesës</h2>
+                            <canvas id="menyraChart"></canvas>
+                            <div class="chart-hint">👆 Kliko për detaje</div>
+                        </div>
+                    </div>
+                    
+                    <div class="chart-row">
+                        <div class="chart-container full-width clickable-chart" onclick="showDetails('📦 Produktet - ${monthTitle}')">
+                            <h2>📦 Top 15 Produktet</h2>
+                            <canvas id="produktChart"></canvas>
+                            <div class="chart-hint">👆 Kliko për detaje</div>
+                        </div>
+                    </div>
+                    
+                    <div class="chart-row">
+                        <div class="chart-container clickable-chart" onclick="showDetails('🏷️ Brendet - ${monthTitle}')">
+                            <h2>🏷️ Brendet</h2>
+                            <canvas id="brendChart"></canvas>
+                            <div class="chart-hint">👆 Kliko për detaje</div>
+                        </div>
+                        
+                        <div class="chart-container clickable-chart" onclick="showDetails('🏙️ Qytetet - ${monthTitle}')">
+                            <h2>🏙️ Top 15 Qytetet</h2>
+                            <canvas id="qytetChart"></canvas>
+                            <div class="chart-hint">👆 Kliko për detaje</div>
+                        </div>
+                    </div>
+                    
+                    <div class="chart-row">
+                        <div class="chart-container full-width clickable-chart" onclick="showDetails('🏪 Dyqanet - ${monthTitle}')">
+                            <h2>🏪 Top 15 Dyqanet</h2>
+                            <canvas id="dyqanChart"></canvas>
+                            <div class="chart-hint">👆 Kliko për detaje</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('content').innerHTML = html;
+            
+            // Draw all charts
+            setTimeout(() => {
+                drawStatusiChart(perfunduara, paPerfunduara);
+                drawGarancioChart(meGaranci, paGaranci);
+                drawCCDChart(ccdCounts);
+                drawAgentChart(agentCounts);
+                drawMenyraChart(menyraCounts);
+                drawProduktChart(produktCounts);
+                drawBrendChart(brendCounts);
+                drawQytetChart(qytetCounts);
+                drawDyqanChart(dyqanCounts);
+            }, 100);
+        }
+
+        function drawStatusiChart(perfunduara, paPerfunduara) {
+            new Chart(document.getElementById('statusiChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['I Perfunduar', 'I Pa Perfunduar'],
+                    datasets: [{
+                        data: [perfunduara, paPerfunduara],
+                        backgroundColor: [
+                            'rgba(56, 239, 125, 0.8)',
+                            'rgba(245, 87, 108, 0.8)'
+                        ],
+                        borderWidth: 3,
+                        borderColor: 'white'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    }
+                }
+            });
+        }
+
+        function drawGarancioChart(meGaranci, paGaranci) {
+            new Chart(document.getElementById('garancioChart'), {
+                type: 'pie',
+                data: {
+                    labels: ['Me Garancion', 'Pa Garancion'],
+                    datasets: [{
+                        data: [meGaranci, paGaranci],
+                        backgroundColor: [
+                            'rgba(79, 172, 254, 0.8)',
+                            'rgba(254, 225, 64, 0.8)'
+                        ],
+                        borderWidth: 3,
+                        borderColor: 'white'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    }
+                }
+            });
+        }
+
+        function drawCCDChart(data) {
+            const sorted = Object.entries(data).sort((a, b) => b[1] - a[1]);
+            const labels = sorted.map(([key]) => key);
+            const values = sorted.map(([_, value]) => value);
+            
+            new Chart(document.getElementById('ccdChart'), {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Numri i Ankesave',
+                        data: values,
+                        backgroundColor: 'rgba(102, 126, 234, 0.8)',
+                        borderColor: 'rgba(102, 126, 234, 1)',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: { beginAtZero: true }
+                    }
+                }
+            });
+        }
+
+        function drawAgentChart(data) {
+            const sorted = Object.entries(data).sort((a, b) => b[1] - a[1]).slice(0, 10);
+            const labels = sorted.map(([key]) => key);
+            const values = sorted.map(([_, value]) => value);
+            
+            new Chart(document.getElementById('agentChart'), {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Numri i Ankesave',
+                        data: values,
+                        backgroundColor: 'rgba(56, 239, 125, 0.8)',
+                        borderColor: 'rgba(56, 239, 125, 1)',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: { beginAtZero: true }
+                    }
+                }
+            });
+        }
+
+        function drawMenyraChart(data) {
+            const sorted = Object.entries(data).sort((a, b) => b[1] - a[1]);
+            const labels = sorted.map(([key]) => key);
+            const values = sorted.map(([_, value]) => value);
+            
+            new Chart(document.getElementById('menyraChart'), {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Numri i Ankesave',
+                        data: values,
+                        backgroundColor: 'rgba(118, 75, 162, 0.8)',
+                        borderColor: 'rgba(118, 75, 162, 1)',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: { beginAtZero: true }
+                    }
+                }
+            });
+        }
+
+        function drawProduktChart(data) {
+            const sorted = Object.entries(data).sort((a, b) => b[1] - a[1]).slice(0, 15);
+            const labels = sorted.map(([key]) => key.length > 35 ? key.substring(0, 35) + '...' : key);
+            const values = sorted.map(([_, value]) => value);
+            
+            new Chart(document.getElementById('produktChart'), {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Numri i Ankesave',
+                        data: values,
+                        backgroundColor: 'rgba(56, 239, 125, 0.8)',
+                        borderColor: 'rgba(56, 239, 125, 1)',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        x: { beginAtZero: true }
+                    }
+                }
+            });
+        }
+
+        function drawBrendChart(data) {
+            const sorted = Object.entries(data).sort((a, b) => b[1] - a[1]);
+            const labels = sorted.map(([key]) => key);
+            const values = sorted.map(([_, value]) => value);
+            
+            const colors = [
+                'rgba(102, 126, 234, 0.8)',
+                'rgba(118, 75, 162, 0.8)',
+                'rgba(56, 239, 125, 0.8)',
+                'rgba(245, 87, 108, 0.8)',
+                'rgba(79, 172, 254, 0.8)',
+                'rgba(254, 225, 64, 0.8)',
+                'rgba(255, 154, 158, 0.8)',
+                'rgba(48, 207, 208, 0.8)',
+            ];
+            
+            new Chart(document.getElementById('brendChart'), {
+                type: 'pie',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: values,
+                        backgroundColor: colors,
+                        borderWidth: 2,
+                        borderColor: 'white'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: { position: 'right' }
+                    }
+                }
+            });
+        }
+
+        function drawQytetChart(data) {
+            const sorted = Object.entries(data).sort((a, b) => b[1] - a[1]).slice(0, 15);
+            const labels = sorted.map(([key]) => key);
+            const values = sorted.map(([_, value]) => value);
+            
+            new Chart(document.getElementById('qytetChart'), {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Numri i Ankesave',
+                        data: values,
+                        backgroundColor: 'rgba(245, 87, 108, 0.8)',
+                        borderColor: 'rgba(245, 87, 108, 1)',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: { beginAtZero: true }
+                    }
+                }
+            });
+        }
+
+        function drawDyqanChart(data) {
+            const sorted = Object.entries(data).sort((a, b) => b[1] - a[1]).slice(0, 15);
+            const labels = sorted.map(([key]) => key);
+            const values = sorted.map(([_, value]) => value);
+            
+            new Chart(document.getElementById('dyqanChart'), {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Numri i Ankesave',
+                        data: values,
+                        backgroundColor: 'rgba(79, 172, 254, 0.8)',
+                        borderColor: 'rgba(79, 172, 254, 1)',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        x: { beginAtZero: true }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>
